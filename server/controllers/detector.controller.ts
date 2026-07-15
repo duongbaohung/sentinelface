@@ -1023,8 +1023,17 @@ function runPythonInference(pythonPath: string, scriptPath: string, imagePath: s
       }
       
       try {
-        const parsed = JSON.parse(stdout.trim());
-        resolve(parsed);
+        // Find the JSON block even if stdout has downloading logs or other prints
+        const jsonStart = stdout.indexOf('{');
+        const jsonEnd = stdout.lastIndexOf('}');
+        
+        if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+          const cleanJson = stdout.substring(jsonStart, jsonEnd + 1);
+          const parsed = JSON.parse(cleanJson);
+          resolve(parsed);
+        } else {
+          throw new Error("No JSON boundaries found in stdout.");
+        }
       } catch (e: any) {
         console.error(`[Detector] Failed to parse Python stdout as JSON. Raw stdout was:`, stdout);
         resolve({
