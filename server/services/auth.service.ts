@@ -278,7 +278,7 @@ export class AuthService {
 
       // Generate new short-term access token
       const accessToken = jwt.sign(
-        { userId: user.id, email: user.email },
+        { userId: user.id, email: user.email, role: user.role || "user" },
         JWT_SECRET,
         { expiresIn: JWT_EXPIRES_IN as any }
       );

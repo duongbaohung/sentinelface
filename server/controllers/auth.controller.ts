@@ -57,7 +57,23 @@ export class AuthController {
       if (!result.success) {
         return res.status(401).json(result);
       }
-      return res.status(200).json(result);
+
+      // Store Refresh Token in HTTP-Only cookie
+      if (result.refreshToken) {
+        res.cookie("refreshToken", result.refreshToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days matching token lifespan
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: result.message,
+        accessToken: result.accessToken,
+        user: result.user
+      });
     } catch (error: any) {
       return res.status(500).json({ success: false, message: error.message || "Internal server error" });
     }
@@ -65,7 +81,7 @@ export class AuthController {
 
   // 5. REFRESH TOKEN
   static async refresh(req: Request, res: Response) {
-    const { refreshToken } = req.body;
+    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
     if (!refreshToken) {
       return res.status(400).json({ success: false, message: "Refresh token is required" });
     }
@@ -75,6 +91,16 @@ export class AuthController {
     } catch (error: any) {
       return res.status(500).json({ success: false, message: error.message || "Internal server error" });
     }
+  }
+
+  // 5b. LOGOUT
+  static async logout(req: Request, res: Response) {
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax"
+    });
+    return res.status(200).json({ success: true, message: "Logged out successfully" });
   }
 
   // 6. FORGOT PASSWORD

@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import path from "path";
+import cookieParser from "cookie-parser";
 import { createServer as createViteServer } from "vite";
 import { db } from "./server/db";
 import { seedUsers } from "./server/seed";
@@ -11,6 +12,9 @@ import detectorRoutes from "./server/routes/detector.routes";
 async function startServer() {
   const app = express();
   const PORT = parseInt(process.env.PORT || "3000", 10);
+
+  // Configure cookie-parser
+  app.use(cookieParser());
 
   // Configure JSON and URL-encoded body parsers with limits for handling base64 uploads
   app.use(express.json({ limit: "25mb" }));

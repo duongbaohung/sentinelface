@@ -27,7 +27,7 @@ function loadConfig(): FFConfig {
   return {
     pythonPath: "python3",
     scriptPath: "./faceforensics_inference.py",
-    weightsPath: "./xception_c23.pth",
+    weightsPath: "./faceforensics_c23_model.pth",
     enabled: false
   };
 }
@@ -224,7 +224,7 @@ export class DetectorController {
     const newConfig: FFConfig = {
       pythonPath: pythonPath || "python3",
       scriptPath: scriptPath || "./faceforensics_inference.py",
-      weightsPath: weightsPath || "./xception_c23.pth",
+      weightsPath: weightsPath || "./faceforensics_c23_model.pth",
       enabled: !!enabled
     };
 
@@ -527,7 +527,7 @@ print(json.dumps({
           console.log(`[Detector] Launching local FaceForensics++ C23 pipeline executable command on ${ext}...`);
           const pythonExec = sanitizePythonPath(config.pythonPath);
           const scriptFullPath = sanitizeAndResolvePath(config.scriptPath, "faceforensics_inference.py");
-          const weightsFullPath = sanitizeAndResolvePath(config.weightsPath, "xception_c23.pth");
+          const weightsFullPath = sanitizeAndResolvePath(config.weightsPath, "faceforensics_c23_model.pth");
 
           const execResult = await runPythonInference(pythonExec, scriptFullPath, tempFilePath, weightsFullPath);
           
@@ -773,8 +773,8 @@ print(json.dumps({
         return res.status(404).send("Analysis report not found.");
       }
 
-      const score = record.confidenceScore || 0;
-      const isFake = score > 50;
+      const isFake = record.verdict === "deepfake" || record.verdict === "suspicious" || record.result === "Fake" || record.result === "Suspicious";
+      const score = record.deepfake_score !== undefined ? record.deepfake_score : (isFake ? (record.confidenceScore || 75) : (100 - (record.confidenceScore || 85)));
       const primaryColor = isFake ? "0.9 0.2 0.2" : "0.1 0.7 0.3";
       const statusLabel = isFake ? "FAIL - DEEPFAKE DETECTED" : "PASS - ORGANIC GENUINE";
       const verdictStr = (record.result || record.verdict || (isFake ? "Fake" : "Real")).toUpperCase();
@@ -1023,8 +1023,17 @@ function runPythonInference(pythonPath: string, scriptPath: string, imagePath: s
       }
       
       try {
-        const parsed = JSON.parse(stdout.trim());
-        resolve(parsed);
+        // Find the JSON block even if stdout has downloading logs or other prints
+        const jsonStart = stdout.indexOf('{');
+        const jsonEnd = stdout.lastIndexOf('}');
+        
+        if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+          const cleanJson = stdout.substring(jsonStart, jsonEnd + 1);
+          const parsed = JSON.parse(cleanJson);
+          resolve(parsed);
+        } else {
+          throw new Error("No JSON boundaries found in stdout.");
+        }
       } catch (e: any) {
         console.error(`[Detector] Failed to parse Python stdout as JSON. Raw stdout was:`, stdout);
         resolve({

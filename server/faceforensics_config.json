@@ -1,6 +1,6 @@
 {
   "pythonPath": "python3",
   "scriptPath": "./faceforensics_inference.py",
-  "weightsPath": "./xception_c23.pth",
+  "weightsPath": "./faceforensics_c23_model.pth",
   "enabled": false
 }

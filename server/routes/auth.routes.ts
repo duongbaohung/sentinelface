@@ -12,6 +12,7 @@ router.post("/verify-code", AuthController.verifyCode);
 // Authentication & Session Management
 router.post("/login", AuthController.login);
 router.post("/refresh", AuthController.refresh);
+router.post("/logout", AuthController.logout);
 
 // Password recovery
 router.post("/forgot-password", AuthController.forgotPassword);
